@@ -1,0 +1,167 @@
+/* Layout: the sheet fills the window under a moving camera; the title, the tally, the caption and the
+   transport float over it as catalogue labels and can all be hidden at once. */
+:root {
+  --wall: #c5c7c1;
+  --paper: #d9d2c2;
+  --panel: rgba(217, 210, 194, 0.93);
+  --panel-rule: rgba(27, 26, 23, 0.22);
+  --ink: #1b1a17;
+  --ink-muted: #4a463d;
+  --barr-red: #c42f26;
+  --focus: #b02a22;
+  --gutter: max(16px, env(safe-area-inset-left, 0px));
+  --font-display: "Oswald", "Arial Narrow", sans-serif;
+  --font-chart: "Jost", "Futura", "Century Gothic", sans-serif;
+}
+/* The sheet is paper in both themes, so the panels stay paper and ink; only the surround darkens. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --wall: #141513; color-scheme: dark; }
+}
+:root[data-theme="dark"] { --wall: #141513; color-scheme: dark; }
+
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; overflow: hidden; }
+body { background: var(--wall); color: var(--ink); font-family: var(--font-chart); font-size: 15px; line-height: 1.5; }
+
+#stage { position: fixed; inset: 0; display: block; width: 100vw; height: 100vh; height: 100dvh; background: var(--paper); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+body.dragging #stage, body.dragging #stage * { cursor: grabbing !important; }
+
+/* A wash of paper at the foot of the window, so the controls read over the chart without a box around them. */
+body::after {
+  content: ""; position: fixed; left: 0; right: 0; bottom: 0; height: 132px; z-index: 1; pointer-events: none;
+  background: linear-gradient(to top, rgba(217, 210, 194, 0.94) 0%, rgba(217, 210, 194, 0.72) 42%, rgba(217, 210, 194, 0) 100%);
+  transition: opacity 0.25s ease;
+}
+body.ui-hidden::after { opacity: 0; }
+
+/* Floating panels. */
+.floating { position: fixed; z-index: 2; transition: opacity 0.25s ease, visibility 0.25s; }
+body.ui-hidden .floating { opacity: 0; visibility: hidden; }
+.masthead, .tally-card, .caption-card, .transport {
+  background: var(--panel); border: 1px solid var(--panel-rule); color: var(--ink);
+  -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px);
+  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.45);
+}
+
+.masthead { top: 16px; left: var(--gutter); width: min(460px, calc(100vw - 2 * var(--gutter) - 150px)); padding: 12px 16px 10px; display: grid; gap: 4px; }
+.masthead h1 { font-family: var(--font-display); font-weight: 600; text-transform: uppercase; font-size: clamp(22px, 3vw, 32px); line-height: 1; margin: 0; letter-spacing: 0.01em; }
+.masthead p { margin: 0; color: var(--ink-muted); font-size: 13px; line-height: 1.4; }
+.about summary { cursor: pointer; font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--barr-red); font-weight: 500; }
+.about .footnote { margin-top: 6px; font-size: 12px; }
+
+.corner-controls { position: fixed; z-index: 3; top: 16px; right: var(--gutter); display: flex; gap: 8px; }
+.corner-button {
+  font: inherit; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink);
+  background: var(--panel); border: 1px solid var(--panel-rule); padding: 7px 12px; cursor: pointer;
+}
+body.ui-hidden .corner-button { opacity: 0.55; }
+body.ui-hidden .corner-button:hover, body.ui-hidden .corner-button:focus-visible { opacity: 1; }
+
+.tally-card { right: var(--gutter); top: 62px; padding: 10px 12px; display: grid; gap: 4px; font-size: 12px; pointer-events: none; min-width: 210px; }
+.tally-card .tally-title { font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--barr-red); font-weight: 500; }
+.tally-row { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; font-variant-numeric: tabular-nums; }
+.tally-row .bar { height: 5px; background: var(--ink); margin-top: 2px; }
+.tally-row.current { color: var(--barr-red); font-weight: 600; }
+.tally-row.current .bar { background: var(--barr-red); }
+
+/* Caption above the transport, both at the foot of the window. The stack itself lets the sheet take the mouse. */
+.bottom-stack { left: var(--gutter); right: var(--gutter); bottom: max(16px, env(safe-area-inset-bottom, 0px)); display: grid; gap: 10px; justify-items: start; pointer-events: none; }
+.caption-card { width: min(420px, 100%); box-sizing: border-box; padding: 12px 14px 13px; display: grid; gap: 3px; pointer-events: none; }
+.caption-card .kicker { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--barr-red); font-weight: 500; }
+.caption-card .headline { font-family: var(--font-display); font-weight: 500; font-size: 21px; line-height: 1.1; text-transform: uppercase; text-wrap: balance; }
+.caption-card .body { font-size: 13.5px; line-height: 1.45; }
+.caption-card .meta { font-size: 12px; color: var(--ink-muted); line-height: 1.4; }
+
+/* The transport has no box: its controls sit directly on the paper wash, like labels on the sheet. */
+.transport {
+  pointer-events: auto; justify-self: stretch; box-sizing: border-box; padding: 4px 2px; display: flex; flex-wrap: wrap; gap: 8px 22px; align-items: center;
+  background: transparent; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none;
+}
+.transport button {
+  font: inherit; font-size: 12.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-muted);
+  background: transparent; border: 0; border-bottom: 1.5px solid transparent; padding: 5px 0 3px; cursor: pointer; white-space: nowrap;
+}
+.transport button:hover { color: var(--ink); }
+.transport #play-button { color: var(--ink); border: 1px solid var(--ink); padding: 5px 14px 4px; }
+.transport #follow-button { color: var(--barr-red); border-bottom-color: var(--barr-red); }
+/* One timeline: act names above it at the points where their acts begin, the line below.
+   Pace has the same two rows, so its label lines up with the names and its slider with the line. */
+.transport { align-items: flex-end; }
+.act-strip { flex: 1 1 560px; min-width: 0; display: grid; grid-template-rows: 22px 16px; }
+.timeline-labels { position: relative; }
+.timeline-labels .act-label { position: absolute; bottom: 0; padding: 0 0 2px; border: 0; line-height: 18px; }
+.timeline-labels .act-label.current { color: var(--barr-red); }
+.timeline-bar { position: relative; cursor: pointer; touch-action: none; }
+.timeline-bar::before { content: ""; position: absolute; left: 0; right: 0; top: 7px; height: 2px; background: rgba(27, 26, 23, 0.25); }
+.timeline-bar:hover::before { background: rgba(27, 26, 23, 0.42); }
+.timeline-fill { position: absolute; left: 0; top: 7px; height: 2px; width: 0; background: var(--barr-red); }
+.timeline-tick { position: absolute; top: 3px; width: 1px; height: 10px; background: rgba(27, 26, 23, 0.45); }
+.timeline-thumb { position: absolute; top: 3px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--barr-red); }
+.transport .scrub { flex: 1 1 140px; min-width: 0; }
+.transport input[type="range"] { --fill: 0%; --fill-color: var(--barr-red); width: 100%; height: 22px; margin: 0; background: transparent; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.transport input#pace { --fill-color: var(--ink); }
+.transport input[type="range"]::-webkit-slider-runnable-track { height: 2px; background: linear-gradient(to right, var(--fill-color) var(--fill), rgba(27, 26, 23, 0.25) var(--fill)); }
+.transport input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 11px; height: 11px; margin-top: -4.5px; border: 0; border-radius: 50%; background: var(--fill-color); }
+.transport input[type="range"]::-moz-range-track { height: 2px; background: rgba(27, 26, 23, 0.25); }
+.transport input[type="range"]::-moz-range-progress { height: 2px; background: var(--fill-color); }
+.transport input[type="range"]::-moz-range-thumb { width: 11px; height: 11px; border: 0; border-radius: 50%; background: var(--fill-color); }
+.transport .pace { display: grid; grid-template-rows: 22px 16px; width: 150px; font-size: 12.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ink-muted); }
+.transport .pace .pace-head { display: flex; justify-content: space-between; align-items: flex-end; line-height: 18px; padding-bottom: 2px; }
+.transport .pace input { width: 100%; height: 16px; }
+.transport .pace output { font-variant-numeric: tabular-nums; }
+.transport #play-button, .transport #follow-button { margin-bottom: 1px; }
+.transport .clock { font-family: var(--font-display); font-size: 18px; font-variant-numeric: tabular-nums; min-width: 110px; text-align: right; }
+
+.play-overlay { position: fixed; inset: 0; z-index: 1; display: grid; place-items: center; background: rgba(217, 210, 194, 0.3); }
+.play-overlay button {
+  font-family: var(--font-display); font-size: 22px; letter-spacing: 0.06em; text-transform: uppercase; font-weight: 500;
+  color: #e3dccb; background: var(--barr-red); border: 0; padding: 14px 26px; cursor: pointer; box-shadow: 0 10px 30px -12px rgba(0,0,0,0.5);
+}
+.play-overlay button:focus-visible, .transport button:focus-visible, .transport input:focus-visible, .corner-button:focus-visible, .about summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+
+@media (max-width: 760px) {
+  .masthead { width: calc(100vw - 2 * var(--gutter) - 130px); }
+  .masthead p#masthead-text { display: none; }
+  .tally-card { display: none; }
+  .caption-card .body { display: none; }
+  .transport .pace { width: 110px; }
+  .transport .clock { min-width: 0; text-align: left; }
+  .act-strip { flex-basis: 100%; }
+  .timeline-labels .act-label { font-size: 10.5px; letter-spacing: 0.04em; }
+}
+
+/* The intro: the title panel types itself in, whatever the panel setting, while the other panels wait. */
+body.intro-playing .masthead { visibility: visible; }
+body.ui-hidden.intro-playing .masthead { opacity: 1; }
+body.intro-playing .caption-card, body.intro-playing .tally-card { opacity: 0; visibility: hidden; }
+.masthead .footnote { transition: opacity 0.2s linear; }
+.typing::after { content: ""; display: inline-block; width: 0.08em; min-width: 2px; height: 0.9em; margin-left: 2px; vertical-align: -0.08em; background: var(--barr-red); animation: caret-blink 0.9s steps(1) infinite; }
+@keyframes caret-blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .typing::after { animation: none; } }
+
+/* The intro card opens in the middle of the window, a size up, then docks into the corner (see renderIntro). */
+body.intro-playing .masthead {
+  top: max(32px, calc(50vh - 250px)); left: 50%; transform: translateX(-50%);
+  width: min(680px, calc(100vw - 2 * var(--gutter))); box-sizing: border-box; padding: 26px 30px 54px; gap: 8px;
+}
+body.intro-playing .masthead h1 { font-size: clamp(30px, 4.6vw, 54px); }
+body.intro-playing .masthead p#masthead-text { display: block; font-size: 17px; }
+body.intro-playing .masthead .footnote { font-size: 14.5px; }
+body.intro-playing .masthead .about summary { font-size: 12px; }
+.masthead .controls-note { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--panel-rule); }
+.intro-skip {
+  display: none; position: absolute; bottom: 18px; right: 26px; font: inherit; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--ink-muted); background: transparent; border: 0; border-bottom: 1.5px solid var(--panel-rule); padding: 4px 0 2px; cursor: pointer;
+}
+.intro-skip:hover { color: var(--barr-red); border-bottom-color: var(--barr-red); }
+.intro-skip:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+body.intro-playing .intro-skip { display: block; }
+
+/* Buttons keep one size whatever their label says (Play/Pause, Sound on/off, Show/Hide panels). */
+.transport #play-button { box-sizing: border-box; width: 92px; text-align: center; }
+#sound-toggle { box-sizing: border-box; width: 124px; text-align: center; white-space: nowrap; }
+#ui-toggle { box-sizing: border-box; width: 144px; text-align: center; white-space: nowrap; }
+
+/* "Follow the story" floats just above the right end of the bar, so showing it never changes the bar's layout. */
+.transport { position: relative; }
+.transport #follow-button { position: absolute; right: 2px; bottom: calc(100% + 10px); margin: 0; }
